@@ -1,4 +1,4 @@
-// Output formatters. bulk produces a ranked CSV/JSON report; audit produces
+// Output formatters. bulk produces a ranked md/CSV/JSON report; audit produces
 // markdown for a client-ready writeup.
 
 import type { DomainProfile, Finding, Severity } from "./types.ts";

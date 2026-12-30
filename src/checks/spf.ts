@@ -65,7 +65,7 @@ export async function checkSpf(domain: string): Promise<SpfResult> {
       domain,
       severity: "MEDIUM",
       traffic: "passive",
-      title: `Multiple SPF records (${records.length}) — SPF permerror`,
+      title: `Multiple SPF records (${records.length}): SPF permerror`,
       detail: `More than one SPF record causes a permerror (RFC 7208 §3.2); SPF evaluation fails for the domain.`,
       evidence: records.join("\n"),
       remediation: `Merge into a single v=spf1 record.`,
@@ -83,7 +83,7 @@ export async function checkSpf(domain: string): Promise<SpfResult> {
         domain,
         severity: "HIGH",
         traffic: "passive",
-        title: 'SPF ends in "+all" — every sender passes',
+        title: 'SPF ends in "+all": every sender passes',
         detail: `"+all" authorizes any IP on the internet to send as ${domain}. SPF provides no protection.`,
         evidence: record,
         remediation: `Replace "+all" with "-all" (hard fail) and enumerate legitimate senders.`,
@@ -95,7 +95,7 @@ export async function checkSpf(domain: string): Promise<SpfResult> {
         domain,
         severity: "MEDIUM",
         traffic: "passive",
-        title: 'SPF ends in "?all" (neutral) — no enforcement',
+        title: 'SPF ends in "?all" (neutral): no enforcement',
         detail: `"?all" is neutral: receivers treat all senders as unspecified, giving SPF no enforcement value.`,
         evidence: record,
         remediation: `Use "-all" once legitimate senders are enumerated.`,
@@ -123,10 +123,10 @@ export async function checkSpf(domain: string): Promise<SpfResult> {
       domain,
       severity: "MEDIUM",
       traffic: "passive",
-      title: `SPF exceeds 10 DNS lookups (${lookups}) — permerror`,
+      title: `SPF exceeds 10 DNS lookups (${lookups}): permerror`,
       detail:
         `SPF evaluation incurs ${lookups} DNS lookups; RFC 7208 §4.6.4 caps it at 10. Over the limit, ` +
-        `receivers return permerror and SPF fails — which both breaks deliverability for legitimate mail ` +
+        `receivers return permerror and SPF fails, which both breaks deliverability for legitimate mail ` +
         `and removes the SPF leg of DMARC alignment for everyone.`,
       evidence: record,
       remediation: `Flatten includes or remove unused senders to get under 10 lookups.`,

@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // mailrecon CLI. Two commands:
 //   audit <domain>        single-domain deep audit, markdown client report
-//   bulk <file|domains>   ranked report of many domains, csv/json
+//   bulk <file|domains>   ranked report of many domains, md/csv/json
 //
 // Passive by default. Active checks require --scope <file> with authorized=true.
 
@@ -84,7 +84,7 @@ const HELP = `mailrecon: Email authentication and DNS hygiene audit for domains 
 
 USAGE
   mailrecon audit <domain> [options]        single-domain client report (markdown)
-  mailrecon bulk  <file|domain...> [options] ranked report (csv/json)
+  mailrecon bulk  <file|domain...> [options] ranked report (md/csv/json)
 
 OPTIONS
   --scope <file>     authorization file; required to enable active checks

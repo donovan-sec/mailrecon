@@ -93,8 +93,8 @@ export interface RegistrableStatus {
 
 /**
  * Confirm whether a domain is registered. DNS inference first (NS/SOA presence),
- * then RDAP to confirm — RDAP 404 is a strong "unregistered" signal, which is
- * the crown-jewel finding (a claimable rua/CNAME destination).
+ * then RDAP to confirm. RDAP 404 is a strong "unregistered" signal for a
+ * claimable rua or CNAME destination.
  */
 export async function isRegistered(domain: string): Promise<RegistrableStatus> {
   const apex = registrableDomain(domain);

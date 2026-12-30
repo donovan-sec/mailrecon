@@ -70,14 +70,12 @@ async function checkReportDestinations(
         provable: status.confident,
         title: `DMARC report destination "${destDomain}" is unregistered and claimable`,
         detail:
-          `The DMARC report address points to an unregistered domain. ` +
-          `The record routes aggregate/forensic reports to ${dest}, but the ` +
-          `destination domain ${apex} appears unregistered (${status.source}: ${status.raw}). ` +
-          `Anyone who registers ${apex} could receive this domain's DMARC reports. ` +
-          `Fix the rua/ruf address or register the domain.`,
+          `The DMARC report address points to ${dest}. ` +
+          `The destination domain ${apex} appears unregistered (${status.source}: ${status.raw}). ` +
+          `Anyone who registers ${apex} could receive this domain's DMARC reports.`,
         evidence: `rua/ruf destination: ${dest}`,
         remediation:
-          `Fix the rua/ruf address or register the domain. Prefer a destination on a domain you control.`,
+          `Fix the rua/ruf address and confirm you control the report destination.`,
         reference: RFC,
       });
     }
