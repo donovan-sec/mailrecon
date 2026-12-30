@@ -1,7 +1,7 @@
 {
   "name": "mailrecon",
   "version": "0.1.0",
-  "description": "Email-auth + subdomain-takeover recon for bug bounty and security assessments. Passive by default, active gated behind scope authorization.",
+  "description": "Audit email authentication (SPF, DKIM, DMARC) and DNS hygiene for domains you own or are authorized to assess. Passive by default; active checks require an authorized scope file.",
   "type": "module",
   "bin": {
     "mailrecon": "./src/cli.ts"
