@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 // mailrecon CLI. Two commands:
-//   audit <domain>        single-domain deep audit → markdown (client report)
-//   bulk <file|domains>   ranked triage of many domains → csv/json
+//   audit <domain>        single-domain deep audit, markdown client report
+//   bulk <file|domains>   ranked report of many domains, csv/json
 //
 // Passive by default. Active checks require --scope <file> with authorized=true.
 
@@ -84,14 +84,14 @@ const HELP = `mailrecon: Email authentication and DNS hygiene audit for domains 
 
 USAGE
   mailrecon audit <domain> [options]        single-domain client report (markdown)
-  mailrecon bulk  <file|domain...> [options] ranked triage (csv/json)
+  mailrecon bulk  <file|domain...> [options] ranked report (csv/json)
 
 OPTIONS
   --scope <file>     authorization file; required to enable active checks
   --takeover         include subdomain-takeover detection (passive)
-  --verify           confirm takeovers via HTTP (light-active, scope-gated)
-  --active           allow active checks (brute enum); requires authorized scope
-  --format md|csv|json   output format (audit defaults md, bulk defaults csv)
+  --verify           check takeover candidates via HTTP (light-active, scope-gated)
+  --active           reserved; currently has no effect
+  --format md|csv|json   output format (default md)
   --out <file>       write output to file instead of stdout
   --concurrency <n>  parallel domains for bulk (default 8)
 

@@ -1,13 +1,14 @@
 # mailrecon
 
-Audit email authentication (SPF, DMARC, and MX records) and DNS hygiene for domains you own or are authorized to assess. mailrecon reports DNS problems that are easy to miss: DMARC report destinations on unregistered domains, duplicate DMARC records that void enforcement, overly permissive SPF, and dangling CNAMEs that can leave a subdomain open to takeover.
+Audit email authentication (SPF and DMARC), MX records, and DNS hygiene for domains you own or are authorized to assess. mailrecon reports DNS problems that are easy to miss: DMARC report destinations on unregistered domains, duplicate DMARC records that void enforcement, and overly permissive SPF. Optional subdomain-takeover detection for dangling CNAMEs runs with `--takeover`.
 
-**Passive by default.** With no scope file, mailrecon sends zero traffic to the target. It queries public DNS resolvers and RDAP. Certificate-transparency lookups run only when you pass the optional `--takeover` flag. Active checks stay blocked unless you provide an authorized scope file.
+**Passive by default.** With no scope file, mailrecon sends zero traffic to the target. It queries public DNS resolvers and RDAP. Certificate-transparency lookups run when you pass `--takeover` or `--verify`. Active checks stay blocked unless you provide an authorized scope file.
 
 ## Install
 
 ```bash
-cd ~/Git/mailrecon
+git clone https://github.com/donovan-sec/mailrecon
+cd mailrecon
 bun install
 ```
 
@@ -25,19 +26,19 @@ bun run src/cli.ts audit example.com --takeover
 # Rank many domains from a list (CSV)
 bun run src/cli.ts bulk scope-domains.txt --format csv --out report.csv
 
-# Confirm takeover candidates via HTTP (light-active; requires authorized scope)
+# Check takeover candidates via HTTP (light-active; requires authorized scope)
 bun run src/cli.ts audit example.com --verify --scope scope.json
 ```
 
 ## Traffic classes and safety
 
-Every check is one of three classes. The mode banner prints to stderr on every run so you always know what you are sending.
+Every check is one of three classes. On every run, mailrecon prints a banner to stderr with the engagement name, the mode (`scope-authorized` when a `--scope` file is present, `PASSIVE-ONLY` otherwise), and the target count.
 
 | Class | Touches | Default |
 |---|---|---|
-| **passive** | Public DNS and RDAP. With `--takeover`, also crt.sh. Never the target. | always on |
-| **light-active** | One unauthenticated GET to a dangling target (takeover `--verify`) | off; needs authorized `--scope` |
-| **active** | Probing the target's infra (brute enum) | off; needs `--active` + authorized `--scope` |
+| **passive** | Public DNS and RDAP. With `--takeover` or `--verify`, also crt.sh. Never the target. | always on |
+| **light-active** | One unauthenticated GET (HTTPS, falling back to HTTP) to a dangling target (takeover `--verify`) | off; needs authorized `--scope` |
+| **active** | Reserved. No active checks are implemented yet. | off; `--active` currently has no effect |
 
 ### Scope file
 
@@ -51,26 +52,27 @@ Every check is one of three classes. The mode banner prints to stderr on every r
 ```
 
 - No scope file: **passive-only**. Use mailrecon on domains you own or are authorized to assess.
+- `"authorized": true` is the operator's own declaration. mailrecon does not verify ownership.
 - `authorized: false`: active checks refuse to run (safe staging state).
 - `outOfScope` hosts are dropped from output **entirely**, even passively.
 - Active checks only run against hosts matching `inScope`.
 
-These defaults keep an assessment inside the authorized scope. An out-of-scope active probe can breach a contract, so mailrecon starts with the safe behavior.
+These defaults keep an assessment inside the authorized scope. An out-of-scope active probe can breach a contract.
 
 ## What it finds
 
 **CRITICAL**
 - DMARC `rua`/`ruf` pointing at an **unregistered, claimable domain** (confirmed via RDAP). Anyone who registers that domain can receive the organization's DMARC reports. Flagged `provable`.
-- Confirmed subdomain takeover (fingerprint match + unclaimed-error body via `--verify`).
+- Likely subdomain takeover (fingerprint match on the unclaimed-resource error page).
 
 **HIGH**
 - Multiple DMARC records: RFC 7489 treats the domain as having none (full spoofability).
 - DMARC `p=none`, or no DMARC on a domain with MX.
-- SPF `+all` / `?all`.
+- SPF `+all`.
 - Takeover candidate with a dangling CNAME (no live A record) and a fingerprint match.
 
 **MEDIUM / LOW / INFO**
-- `p=quarantine` where reject fits, `pct<100`, SPF softfail on senders, >10 SPF lookups (permerror), unlocked non-sending domains.
+- SPF `?all`, `p=quarantine`, `pct<100`, SPF softfail on senders, >10 SPF lookups (permerror), unlocked non-sending domains.
 
 Within each severity, **`provable` findings come first**. A finding is `provable` when its impact can be demonstrated, such as an RDAP-confirmed unregistered report destination.
 

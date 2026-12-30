@@ -29,8 +29,8 @@ export interface Finding {
   /** Concrete remediation, ready to hand a client. */
   remediation?: string;
   /**
-   * True when impact is demonstrable (e.g. a registrable rua domain you can
-   * actually claim). Bounty programs pay for proven impact — this floats to top.
+   * True when impact is demonstrable (e.g. a registrable rua domain that is
+   * unregistered). Provable findings sort ahead of inference-only results.
    */
   provable?: boolean;
   /** RFC / reference for the writeup. */
@@ -50,8 +50,8 @@ export interface ScopeConfig {
   engagement: string;
   /** Master kill switch for any non-passive traffic. */
   authorized: boolean;
-  /** In-scope hosts/wildcards, e.g. ["*.example.com", "example.com"]. */
+  /** In-scope hosts or leading *. patterns, e.g. ["*.example.com", "example.com"]. */
   inScope: string[];
-  /** Hard excludes — dropped from output entirely, even passively. */
+  /** Hard excludes, dropped from output entirely, even passively. */
   outOfScope: string[];
 }

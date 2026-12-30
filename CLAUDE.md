@@ -19,11 +19,11 @@ Email authentication and DNS hygiene audit CLI for domains the operator owns or 
 1. New file in `src/checks/` returning `Finding[]`.
 2. Default `traffic: "passive"`. If it touches the target, gate it via the passed `Scope`.
 3. Wire it into `auditDomain()` in `src/lib/audit.ts`.
-4. Test against real domains before claiming it works (dralyx.co has a known duplicate-DMARC bug and is a good regression target).
+4. Test against domains you own before claiming it works. Use example.com in docs.
 
 ## Verification before claiming done
 - `bun --bun tsc --noEmit` must pass.
-- Run `bun run src/cli.ts bulk` against dralyx.co/trendverse.io/dorkjobs.com. Must flag the duplicate-DMARC on the first two.
+- Run `bun run src/cli.ts bulk` against domains you own and confirm the findings match those domains' published records.
 - Confirm scope gates: `--verify` without `--scope` must print the "skipped" note and send no HTTP.
 
 ## Git

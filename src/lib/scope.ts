@@ -1,10 +1,10 @@
-// Scope / authorization engine. The thing that keeps mailrecon bounty- and
-// client-safe: it gates every non-passive check behind an explicit, logged
-// authorization file and enforces in/out-of-scope rules on every host.
+// Scope / authorization engine. Gates every non-passive check behind an
+// explicit authorization file and enforces in-scope and out-of-scope rules
+// on every host.
 
 import type { ScopeConfig, TrafficClass } from "./types.ts";
 
-/** Match a host against a scope pattern. Supports leading "*." wildcards. */
+/** Match a host against a scope pattern. Supports a leading "*." prefix. */
 export function hostMatches(host: string, pattern: string): boolean {
   const h = host.toLowerCase().replace(/\.$/, "");
   const p = pattern.toLowerCase().replace(/\.$/, "");

@@ -1,5 +1,5 @@
-// Output formatters. bulk → ranked CSV/JSON for triage; audit → markdown for
-// a client-ready writeup.
+// Output formatters. bulk produces a ranked CSV/JSON report; audit produces
+// markdown for a client-ready writeup.
 
 import type { DomainProfile, Finding, Severity } from "./types.ts";
 import { SEVERITY_RANK } from "./types.ts";
@@ -14,7 +14,7 @@ function topSeverity(p: DomainProfile): Severity {
   return top;
 }
 
-/** Rank domains for triage: worst + provable + most findings first. */
+/** Rank domains for the report: worst severity, then provable, then most findings. */
 export function rankProfiles(profiles: DomainProfile[]): DomainProfile[] {
   return [...profiles].sort((a, b) => {
     const sev = SEVERITY_RANK[topSeverity(b)] - SEVERITY_RANK[topSeverity(a)];
@@ -66,7 +66,7 @@ const SEV_EMOJI: Record<Severity, string> = {
 function findingMd(f: Finding): string {
   const lines: string[] = [];
   const tag = f.provable ? " **[PROVABLE]**" : "";
-  lines.push(`#### ${SEV_EMOJI[f.severity]} ${f.severity}${tag} — ${f.title}`);
+  lines.push(`#### ${SEV_EMOJI[f.severity]} ${f.severity}${tag}: ${f.title}`);
   lines.push("");
   lines.push(`- **Host:** ${f.host ?? f.domain}`);
   lines.push(`- **Traffic class:** ${f.traffic}`);
@@ -104,7 +104,7 @@ export function toMarkdown(profiles: DomainProfile[], engagement: string): strin
   out.push(`|---|---|---|---|`);
   for (const p of rankProfiles(profiles)) {
     const top = topSeverity(p);
-    const provable = p.findings.some((f) => f.provable) ? "yes" : "—";
+    const provable = p.findings.some((f) => f.provable) ? "yes" : "no";
     out.push(`| ${p.domain} | ${SEV_EMOJI[top]} ${top} | ${p.findings.length} | ${provable} |`);
   }
   out.push("");
