@@ -80,7 +80,7 @@ async function mapPool<T, R>(items: T[], n: number, fn: (item: T) => Promise<R>)
   return results;
 }
 
-const HELP = `mailrecon — email-auth + subdomain-takeover recon
+const HELP = `mailrecon: Email authentication and DNS hygiene audit for domains you own or are authorized to assess
 
 USAGE
   mailrecon audit <domain> [options]        single-domain client report (markdown)

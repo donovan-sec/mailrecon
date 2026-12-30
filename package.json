@@ -1,7 +1,7 @@
 {
   "name": "mailrecon",
   "version": "0.1.0",
-  "description": "Audit email authentication (SPF, DKIM, DMARC) and DNS hygiene for domains you own or are authorized to assess. Passive by default; active checks require an authorized scope file.",
+  "description": "Audit email authentication (SPF, DMARC, and MX records) and DNS hygiene for domains you own or are authorized to assess. Passive by default; active checks require an authorized scope file.",
   "type": "module",
   "bin": {
     "mailrecon": "./src/cli.ts"

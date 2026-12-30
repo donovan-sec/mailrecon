@@ -1,8 +1,8 @@
 # mailrecon
 
-Audit email authentication (SPF, DKIM, DMARC) and DNS hygiene for domains you own or are authorized to assess. mailrecon reports silent DNS failures that are easy to miss: DMARC report destinations on unregistered domains, duplicate DMARC records that void enforcement, overly permissive SPF, and dangling CNAMEs that can leave a subdomain open to takeover.
+Audit email authentication (SPF, DMARC, and MX records) and DNS hygiene for domains you own or are authorized to assess. mailrecon reports DNS problems that are easy to miss: DMARC report destinations on unregistered domains, duplicate DMARC records that void enforcement, overly permissive SPF, and dangling CNAMEs that can leave a subdomain open to takeover.
 
-**Passive by default.** With no scope file, mailrecon sends zero traffic to the target. It queries public DNS resolvers and RDAP. Certificate-transparency lookups run only when you pass the optional `--takeover` flag. Active checks stay blocked unless an authorized scope file exists.
+**Passive by default.** With no scope file, mailrecon sends zero traffic to the target. It queries public DNS resolvers and RDAP. Certificate-transparency lookups run only when you pass the optional `--takeover` flag. Active checks stay blocked unless you provide an authorized scope file.
 
 ## Install
 
@@ -55,7 +55,7 @@ Every check is one of three classes. The mode banner prints to stderr on every r
 - `outOfScope` hosts are dropped from output **entirely**, even passively.
 - Active checks only run against hosts matching `inScope`.
 
-These defaults keep an assessment inside the authorized scope. An out-of-scope active probe can breach a contract, so the safe path is the default path.
+These defaults keep an assessment inside the authorized scope. An out-of-scope active probe can breach a contract, so mailrecon starts with the safe behavior.
 
 ## What it finds
 
@@ -72,7 +72,7 @@ These defaults keep an assessment inside the authorized scope. An out-of-scope a
 **MEDIUM / LOW / INFO**
 - `p=quarantine` where reject fits, `pct<100`, SPF softfail on senders, >10 SPF lookups (permerror), unlocked non-sending domains.
 
-Findings are ranked **provable-first within severity**. A `provable` finding is one where impact is demonstrable, such as an RDAP-confirmed unregistered report destination.
+Within each severity, **`provable` findings come first**. A finding is `provable` when its impact can be demonstrated, such as an RDAP-confirmed unregistered report destination.
 
 ## Architecture
 
