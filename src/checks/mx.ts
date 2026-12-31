@@ -12,7 +12,7 @@ export interface MxResult {
 
 export async function checkMx(domain: string): Promise<MxResult> {
   const records = await mx(domain);
-  // Null MX = "0 ." — explicitly declares the domain receives no mail (RFC 7505).
+  // Null MX = "0 .": explicitly declares the domain receives no mail (RFC 7505).
   const nullMx = records.length === 1 && /\s\.$/.test(records[0]!.trim());
   const hasMx = records.length > 0 && !nullMx;
   return { findings: [], hasMx };

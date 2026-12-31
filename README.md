@@ -1,13 +1,14 @@
 # mailrecon
 
-Email-authentication and subdomain-takeover recon for bug bounty triage and security assessments. Finds the silent DNS failures almost nobody checks: registrable DMARC report destinations (the "register the typo, receive the reports" attack), duplicate DMARC records that quietly void enforcement, wide-open SPF, and dangling CNAMEs ripe for subdomain takeover.
+Audit email authentication (SPF and DMARC), MX records, and DNS hygiene for domains you own or are authorized to assess. mailrecon reports DNS problems that are easy to miss: DMARC report destinations on unregistered domains, duplicate DMARC records that void enforcement, and overly permissive SPF. Optional subdomain-takeover detection for dangling CNAMEs runs with `--takeover`.
 
-**Passive by default.** With no scope file, mailrecon sends zero traffic to the target — it only queries public DNS resolvers, RDAP, and certificate-transparency logs. Active checks are gated behind an explicit, logged authorization file.
+**Passive by default.** With no scope file, mailrecon sends zero traffic to the target. It queries public DNS resolvers and RDAP. Certificate-transparency lookups run when you pass `--takeover` or `--verify`. Active checks stay blocked unless you provide an authorized scope file.
 
 ## Install
 
 ```bash
-cd ~/Git/mailrecon
+git clone https://github.com/donovan-sec/mailrecon
+cd mailrecon
 bun install
 ```
 
@@ -19,25 +20,25 @@ Requires [bun](https://bun.sh). No other dependencies.
 # Single-domain client report (markdown)
 bun run src/cli.ts audit example.com
 
-# Include subdomain-takeover detection (still passive)
+# Include subdomain-takeover detection (still passive; queries crt.sh)
 bun run src/cli.ts audit example.com --takeover
 
-# Bulk triage a scope file → ranked CSV
-bun run src/cli.ts bulk scope-domains.txt --format csv --out triage.csv
+# Rank many domains from a list (CSV)
+bun run src/cli.ts bulk scope-domains.txt --format csv --out report.csv
 
-# Confirm takeovers via HTTP (light-active — requires authorized scope)
+# Check takeover candidates via HTTP (light-active; requires authorized scope)
 bun run src/cli.ts audit example.com --verify --scope scope.json
 ```
 
-## Traffic classes & safety
+## Traffic classes and safety
 
-Every check is one of three classes. The mode banner prints to stderr on every run so you always know what you're sending.
+Every check is one of three classes. On every run, mailrecon prints a banner to stderr with the engagement name, the mode (`scope-authorized` when a `--scope` file is present, `PASSIVE-ONLY` otherwise), and the target count.
 
 | Class | Touches | Default |
 |---|---|---|
-| **passive** | Public DNS / RDAP / crt.sh only — never the target | always on |
-| **light-active** | One unauthenticated GET to a dangling target (takeover `--verify`) | off; needs authorized `--scope` |
-| **active** | Probing the target's infra (brute enum) | off; needs `--active` + authorized `--scope` |
+| **passive** | Public DNS and RDAP. With `--takeover` or `--verify`, also crt.sh. Never the target. | always on |
+| **light-active** | One unauthenticated GET (HTTPS, falling back to HTTP) to a dangling target (takeover `--verify`) | off; needs authorized `--scope` |
+| **active** | Reserved. No active checks are implemented yet. | off; `--active` currently has no effect |
 
 ### Scope file
 
@@ -50,29 +51,30 @@ Every check is one of three classes. The mode banner prints to stderr on every r
 }
 ```
 
-- No scope file → **passive-only**. Run it against anything.
-- `authorized: false` → active checks refuse to run (safe staging state).
+- No scope file: **passive-only**. Use mailrecon on domains you own or are authorized to assess.
+- `"authorized": true` is the operator's own declaration. mailrecon does not verify ownership.
+- `authorized: false`: active checks refuse to run (safe staging state).
 - `outOfScope` hosts are dropped from output **entirely**, even passively.
 - Active checks only run against hosts matching `inScope`.
 
-This is what keeps you inside bounty rules and SOW boundaries: an out-of-scope active probe can void a bounty or breach a contract, so the safe path is the default path.
+These defaults keep an assessment inside the authorized scope. An out-of-scope active probe can breach a contract.
 
 ## What it finds
 
 **CRITICAL**
-- DMARC `rua`/`ruf` pointing at an **unregistered, claimable domain** (confirmed via RDAP) — register it and receive the target's reports. Flagged `provable`.
-- Confirmed subdomain takeover (fingerprint match + unclaimed-error body via `--verify`).
+- DMARC `rua`/`ruf` pointing at an **unregistered, claimable domain** (confirmed via RDAP). Anyone who registers that domain can receive the organization's DMARC reports. Flagged `provable`.
+- Likely subdomain takeover (fingerprint match on the unclaimed-resource error page).
 
 **HIGH**
-- Multiple DMARC records → RFC 7489 treats domain as having none (full spoofability).
+- Multiple DMARC records: RFC 7489 treats the domain as having none (full spoofability).
 - DMARC `p=none`, or no DMARC on a domain with MX.
-- SPF `+all` / `?all`.
-- Takeover candidate with a dangling (no live A record) fingerprint match.
+- SPF `+all`.
+- Takeover candidate with a dangling CNAME (no live A record) and a fingerprint match.
 
 **MEDIUM / LOW / INFO**
-- `p=quarantine` where reject fits, `pct<100`, SPF softfail on senders, >10 SPF lookups (permerror), missing DKIM/MTA-STS, unlocked non-sending domains.
+- SPF `?all`, `p=quarantine`, `pct<100`, SPF softfail on senders, >10 SPF lookups (permerror), unlocked non-sending domains.
 
-Findings are ranked **provable-first within severity** — bounty programs pay for demonstrated impact, and the provable ones are what you can actually prove.
+Within each severity, **`provable` findings come first**. A finding is `provable` when its impact can be demonstrated, such as an RDAP-confirmed unregistered report destination.
 
 ## Architecture
 
@@ -86,7 +88,7 @@ src/
     audit.ts        single-domain orchestrator
     report.ts       csv / json / markdown formatters + ranking
   checks/
-    dmarc.ts        DMARC parse, multiple-records, registrable-destination (crown jewel)
+    dmarc.ts        DMARC parse, multiple-records, registrable report destinations
     spf.ts          SPF mechanisms, +all/?all, 10-lookup limit
     mx.ts           MX profiling + non-sending lockdown
     takeover.ts     crt.sh enum + runtime fingerprints + verify
